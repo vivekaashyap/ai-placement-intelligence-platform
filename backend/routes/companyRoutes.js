@@ -3,46 +3,59 @@ const Company = require("../models/companyModel");
 const protect = require("../middleware/authMiddleware");
 const adminOnly = require("../middleware/adminMiddleware");
 
+const User = require("../models/userModel");
+const eligibilityReason = require("../services/eligibility");
+const listQuery = require("../utils/listQuery");
 const Application = require("../models/applicationModel");
 
 const router = express.Router();
+router.use(protect);
 
-router.post("/", protect, adminOnly, async(req, res) => {
-    try {
-        const company = await Company.create(req.body);
-        res.status(201).json(company);
-    } catch (error) {
-        res.status(400).json({ message: error.message });
-    }
+router.post("/", adminOnly, async(req, res) => {
+    const company = await Company.create(req.body);
+    res.status(201).json(company);
 });
 
-router.get("/", protect, async(req, res) => {
-    try {
-        const companies = await Company.find();
-        res.status(200).json(companies);
-    } catch (error) {
-        res.status(500).json({ message: error.message });
+router.get("/", async(req, res) => {
+    const paging = listQuery(req, res, { availability: ["open", "closed"] });
+    if (!paging) return;
+    const filter = {};
+    if (paging.search) filter.$or = [{ name: paging.search }, { jobRole: paging.search }];
+    if (req.query.availability) {
+        filter.deadline = req.query.availability === "open" ? { $gte: new Date() } : { $lt: new Date() };
     }
+    const [companies, total] = await Promise.all([
+        Company.find(filter).sort({ deadline: 1, _id: 1 }).skip(paging.skip).limit(paging.limit).lean(),
+        Company.countDocuments(filter)
+    ]);
+    res.set("X-Total-Count", String(total));
+    if (req.user.role !== "student" || !companies.length) return res.json(companies);
+
+    const [user, applied] = await Promise.all([
+        User.findById(req.user.id).select("profile").lean(),
+        Application.distinct("company", { user: req.user.id, company: { $in: companies.map(c => c._id) } })
+    ]);
+    const appliedIds = new Set(applied.map(String));
+    res.json(companies.map(company => {
+        const reason = eligibilityReason(company, user?.profile);
+        return { ...company, eligible: !reason, reason, alreadyApplied: appliedIds.has(String(company._id)) };
+    }));
 });
 
-router.put("/:id", protect, adminOnly, async(req, res) => {
-    try {
-        const company = await Company.findByIdAndUpdate(
-            req.params.id,
-            req.body, { returnDocument: "after", runValidators: true }
-        );
+router.put("/:id", adminOnly, async(req, res) => {
+    const company = await Company.findByIdAndUpdate(
+        req.params.id,
+        req.body, { returnDocument: "after", runValidators: true }
+    );
 
-        if (!company) {
-            return res.status(404).json({ message: "Company not found" });
-        }
-
-        res.status(200).json(company);
-    } catch (error) {
-        res.status(400).json({ message: error.message });
+    if (!company) {
+        return res.status(404).json({ message: "Company not found" });
     }
+
+    res.status(200).json(company);
 });
 
-router.delete("/:id", protect, adminOnly, async(req, res) => {
+router.delete("/:id", adminOnly, async(req, res) => {
     try {
         const hasApplications = await Application.exists({
             company: req.params.id

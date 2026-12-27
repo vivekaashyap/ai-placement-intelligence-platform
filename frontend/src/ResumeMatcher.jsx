@@ -1,6 +1,8 @@
+import { Button } from "./ui";
+import { api, paths } from "./api";
 import { useState } from "react";
 
-function ResumeMatcher({ onBack }) {
+function ResumeMatcher() {
     const [resumeText, setResumeText] = useState("");
     const [jobDescription, setJobDescription] = useState("");
     const [consent, setConsent] = useState(false);
@@ -18,35 +20,23 @@ function ResumeMatcher({ onBack }) {
         setResult(null);
 
         try {
-            const token = sessionStorage.getItem("token");
-
-            const response = await fetch(
-                "http://localhost:5000/api/resume/match",
+            const data = await api(
+                paths.matcher,
                 {
                     method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`
-                    },
-                    body: JSON.stringify({
+                    body: {
                         resumeText,
                         jobDescription,
                         consent
-                    })
+                    }
                 }
             );
 
-            const data = await response.json();
-
-            if (!response.ok) {
-                setMessage(data.message || "Matching failed");
-                return;
-            }
-
             setResult(data);
+            if (data.mode === "offline") setMessage("AI unavailable. Matching uses a limited list of known skills.");
 
         } catch (error) {
-            setMessage("Backend connection failed");
+            setMessage(error.message);
         } finally {
             setLoading(false);
         }
@@ -56,13 +46,11 @@ function ResumeMatcher({ onBack }) {
         <div className="dashboard-page">
             <h1>AI Resume Matcher</h1>
 
-            <button onClick={onBack}>Back to Dashboard</button>
-
             <p>Use skill-related text only. Remove personal details.</p>
 
             <form className="company-form" onSubmit={handleMatch}>
-                <label>Resume Text</label>
-                <textarea
+                <label htmlFor="resume-text">Resume Text</label>
+                <textarea id="resume-text"
                     value={resumeText}
                     onChange={e => setResumeText(e.target.value)}
                     maxLength={12000}
@@ -70,8 +58,8 @@ function ResumeMatcher({ onBack }) {
                     required
                 />
 
-                <label>Job Description</label>
-                <textarea
+                <label htmlFor="job-description">Job Description</label>
+                <textarea id="job-description"
                     value={jobDescription}
                     onChange={e => setJobDescription(e.target.value)}
                     maxLength={12000}
@@ -86,15 +74,15 @@ function ResumeMatcher({ onBack }) {
                         onChange={e => setConsent(e.target.checked)}
                         required
                     />
-                    {" "}I consent to processing this text with local AI.
+                    {" "}I consent to processing this text by the configured AI provider (local or cloud).
                 </label>
 
-                <button type="submit" disabled={loading || !consent}>
+                <Button type="submit" disabled={loading || !consent}>
                     {loading ? "Analyzing..." : "Check Match"}
-                </button>
+                </Button>
             </form>
 
-            <p>{message}</p>
+            <p role="status">{message}</p>
 
             {result && (
                 <section>
@@ -105,6 +93,7 @@ function ResumeMatcher({ onBack }) {
                     </h2>
 
                     <h3>Matched Skills</h3>
+                    {!result.matchedSkills.length && <p>None identified.</p>}
                     {result.matchedSkills.map(skill => (
                         <div className="company-card" key={skill.name}>
                             <strong>{skill.name}</strong>
@@ -114,6 +103,7 @@ function ResumeMatcher({ onBack }) {
                     ))}
 
                     <h3>Missing Skills</h3>
+                    {!result.missingSkills.length && <p>None identified.</p>}
                     {result.missingSkills.map(skill => (
                         <div className="company-card" key={skill.name}>
                             <strong>{skill.name}</strong>

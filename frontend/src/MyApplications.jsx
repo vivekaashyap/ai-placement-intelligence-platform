@@ -1,90 +1,53 @@
-import { useEffect, useState } from "react";
+import { Button } from "./ui";
+import { api, paths } from "./api";
+import { useState } from "react";
 
-function MyApplications({ onBack }) {
-    const [applications, setApplications] = useState([]);
-    const [message, setMessage] = useState("Loading...");
+import RecordList from "./RecordList";
 
-    useEffect(() => {
-        const fetchApplications = async () => {
-            try {
-                const token = sessionStorage.getItem("token");
-
-                const response = await fetch(
-                    "http://localhost:5000/api/applications/my",
-                    {
-                        headers: {
-                            Authorization: `Bearer ${token}`
-                        }
-                    }
-                );
-
-                if (!response.ok) {
-                    setMessage("Failed to load applications");
-                    return;
-                }
-
-                const data = await response.json();
-                setApplications(data);
-                setMessage(data.length === 0 ? "No applications yet" : "");
-
-            } catch (error) {
-                setMessage("Backend connection failed");
-            }
-        };
-
-        fetchApplications();
-    }, []);
-
-    const handleWithdraw = async (id) => {
-        if (!window.confirm("Withdraw this application?")) {
-            return;
-        }
-    
+function MyApplications() {
+    const [revision, setRevision] = useState(0);
+    const [message, setMessage] = useState("");
+    async function update(path, method, body) {
         try {
-            const token = sessionStorage.getItem("token");
-    
-            const response = await fetch(
-                `http://localhost:5000/api/applications/${id}`,
-                {
-                    method: "DELETE",
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                }
-            );
-    
-            const data = await response.json();
-    
-            if (!response.ok) {
-                setMessage(data.message);
-                return;
-            }
-    
-            setApplications((prev) =>
-                prev.filter((app) => app._id !== id)
-            );
-    
-            setMessage("Application withdrawn successfully");
+            await api(paths.applications + "/" + path, { method, body });
+            setRevision(n => n + 1);
+            setMessage("Application tracker updated.");
+            return true;
         } catch (error) {
-            setMessage("Backend connection failed");
+            setMessage(error.message);
+            return false;
         }
-    };
+    }
 
+    async function addExternal(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (await update("off-campus", "POST", Object.fromEntries(new FormData(form)))) form.reset();
+    }
 
     return (
       <div className="dashboard-page">
         <h1>My Applications</h1>
-        <button onClick={onBack}>Back to Dashboard</button>
 
-        <p>{message}</p>
+        <h2>Add off-campus application</h2>
+        <form className="company-form" onSubmit={addExternal}>
+          <label>Company <input name="companyName" required maxLength={150} /></label>
+          <label>Role <input name="jobRole" required maxLength={150} /></label>
+          <Button>Add application</Button>
+        </form>
+        <p role="status">{message}</p>
 
-        <div className="company-list">
+        <RecordList url={paths.mine} refresh={revision}>{applications => <div className="company-list">
           {applications.map((app) => (
             <div className="company-card" key={app._id}>
               <h3>{app.company?.name || "Company unavailable"}</h3>
               <p>Role: {app.company?.jobRole}</p>
-              <p>Status: {app.status}</p>
-              <h4>Interview Rounds</h4>
+              <p>{app.source === "off-campus" ? "Off-campus" : "Campus"}</p>
+              {app.source === "off-campus" ? <label>Status <select value={app.status}
+                onChange={e => update("off-campus/" + app._id, "PATCH", { status: e.target.value })}>
+                {["Applied", "Shortlisted", "Selected", "Rejected"].map(s => <option key={s}>{s}</option>)}
+              </select></label> : <p>Status: {app.status}</p>}
+              {app.source === "campus" && <><h4>Interview Rounds</h4>
 
               {!app.rounds?.length ? (
                 <p>No interview rounds yet.</p>
@@ -101,10 +64,15 @@ function MyApplications({ onBack }) {
                   </div>
                 ))
               )}
-              <button onClick={() => handleWithdraw(app._id)}>Withdraw</button>
+              </>}
+              <Button onClick={() => {
+                if (window.confirm("Remove this application?")) {
+                  update((app.source === "off-campus" ? "off-campus/" : "") + app._id, "DELETE");
+                }
+              }}>{app.source === "off-campus" ? "Remove" : "Withdraw"}</Button>
             </div>
           ))}
-        </div>
+        </div>}</RecordList>
       </div>
     );
 }

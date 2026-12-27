@@ -31,7 +31,8 @@ test("Student cannot withdraw another student's application", async(t) => {
 
     const response = await request(app)
         .delete(`/api/applications/${applicationId}`)
-        .set("Authorization", `Bearer ${token}`);
+        .set("Origin", "http://localhost:5173")
+        .set("Cookie", `session=${token}`);
 
     assert.equal(response.status, 404);
 

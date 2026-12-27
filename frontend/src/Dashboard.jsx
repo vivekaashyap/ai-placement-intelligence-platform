@@ -13,14 +13,14 @@ function Dashboard({ onLogout }) {
   const [showMatcher, setShowMatcher] = useState(false);
   const [showInterviewCoach, setShowInterviewCoach] = useState(false);
   const [showPreparationPlan, setShowPreparationPlan] = useState(false);
-  let isAdmin = false;
+  let isAdmin;
 
   try {
     const token = sessionStorage.getItem("token");
     const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
 
     isAdmin = JSON.parse(atob(payload)).role === "admin";
-  } catch (error) {
+  } catch {
     isAdmin = false;
   }
 
@@ -48,7 +48,7 @@ function Dashboard({ onLogout }) {
         const data = await response.json();
         setCompanies(data);
         setMessage(data.length === 0 ? "No companies available" : "");
-      } catch (error) {
+      } catch {
         setMessage("Backend connection failed");
       }
     };
@@ -77,7 +77,7 @@ function Dashboard({ onLogout }) {
       }
 
       setMessage("Application submitted successfully!");
-    } catch (error) {
+    } catch {
       setMessage("Backend connection failed");
     }
   };

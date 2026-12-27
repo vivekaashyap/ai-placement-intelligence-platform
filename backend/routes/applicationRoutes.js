@@ -2,11 +2,17 @@ const express = require("express");
 const Application = require("../models/applicationModel");
 const Company = require("../models/companyModel");
 const protect = require("../middleware/authMiddleware");
+const User = require("../models/userModel");
+const eligibilityReason = require("../services/eligibility");
+const studentOnly = require("../middleware/studentOnly");
+const OffCampus = require("../models/offCampusModel");
+const listApplications = require("../services/listApplications");
 const adminOnly = require("../middleware/adminMiddleware");
 
 const router = express.Router();
+router.use(protect);
 
-router.post("/", protect, async(req, res) => {
+router.post("/", async(req, res) => {
     try {
         if (req.user.role !== "student") {
             return res.status(403).json({
@@ -24,11 +30,9 @@ router.post("/", protect, async(req, res) => {
             });
         }
 
-        if (company.deadline < new Date()) {
-            return res.status(400).json({
-                message: "Application deadline passed"
-            });
-        }
+        const user = await User.findById(req.user.id).select("profile").lean();
+        const reason = eligibilityReason(company, user?.profile);
+        if (reason) return res.status(400).json({ message: reason });
 
         const application = await Application.create({
             user: req.user.id,
@@ -48,19 +52,29 @@ router.post("/", protect, async(req, res) => {
     }
 });
 
-router.get("/my", protect, async(req, res) => {
-    try {
-        const applications = await Application.find({
-            user: req.user.id
-        }).populate("company");
+router.get("/my", studentOnly, (req, res) => listApplications(req, res, true));
 
-        res.status(200).json(applications);
-    } catch (error) {
-        res.status(500).json({ message: "Failed to fetch applications" });
-    }
+router.post("/off-campus", studentOnly, async (req, res) => {
+    const { companyName, jobRole, status } = req.body || {};
+    const entry = await OffCampus.create({ user: req.user.id, companyName, jobRole, status });
+    res.status(201).json(entry);
 });
 
-router.patch("/:id/status", protect, adminOnly, async(req, res) => {
+router.patch("/off-campus/:id", studentOnly, async (req, res) => {
+    if (typeof req.body?.status !== "string") return res.status(400).json({ message: "Status required" });
+    const entry = await OffCampus.findOneAndUpdate({ _id: req.params.id, user: req.user.id },
+        { $set: { status: req.body.status } }, { returnDocument: "after", runValidators: true });
+    if (!entry) return res.status(404).json({ message: "Application not found" });
+    res.json(entry);
+});
+
+router.delete("/off-campus/:id", studentOnly, async (req, res) => {
+    const entry = await OffCampus.findOneAndDelete({ _id: req.params.id, user: req.user.id });
+    if (!entry) return res.status(404).json({ message: "Application not found" });
+    res.sendStatus(204);
+});
+
+router.patch("/:id/status", adminOnly, async(req, res) => {
     try {
         const application = await Application.findByIdAndUpdate(
             req.params.id, { status: req.body.status }, { returnDocument: "after", runValidators: true }
@@ -80,7 +94,7 @@ router.patch("/:id/status", protect, adminOnly, async(req, res) => {
     }
 });
 
-router.delete("/:id", protect, async(req, res) => {
+router.delete("/:id", async(req, res) => {
     try {
         const application = await Application.findOneAndDelete({
             _id: req.params.id,
@@ -103,21 +117,9 @@ router.delete("/:id", protect, async(req, res) => {
     }
 });
 
-router.get("/", protect, adminOnly, async(req, res) => {
-    try {
-        const applications = await Application.find()
-            .populate("user", "email role")
-            .populate("company");
+router.get("/", adminOnly, (req, res) => listApplications(req, res, false));
 
-        res.status(200).json(applications);
-    } catch (error) {
-        res.status(500).json({
-            message: "Failed to fetch applications"
-        });
-    }
-});
-
-router.post("/:id/rounds", protect, adminOnly, async (req, res) => {
+router.post("/:id/rounds", adminOnly, async (req, res) => {
   try {
     const { name, date, result, feedback } = req.body || {};
 
@@ -161,7 +163,7 @@ router.post("/:id/rounds", protect, adminOnly, async (req, res) => {
   }
 });
 
-router.patch("/:id/rounds/:roundId", protect, adminOnly, async (req, res) => {
+router.patch("/:id/rounds/:roundId", adminOnly, async (req, res) => {
   try {
     const { result, feedback } = req.body || {};
 

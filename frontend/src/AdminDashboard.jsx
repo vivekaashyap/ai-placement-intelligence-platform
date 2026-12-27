@@ -42,7 +42,7 @@ function AdminDashboard({ onBack }) {
                     data.length === 0 ? "No applications yet" : ""
                 );
 
-            } catch (error) {
+            } catch {
                 setMessage("Backend connection failed");
             }
         };
@@ -81,7 +81,7 @@ function AdminDashboard({ onBack }) {
 
             setMessage("Status updated successfully");
 
-        } catch (error) {
+        } catch {
             setMessage("Backend connection failed");
         }
     };
@@ -122,7 +122,7 @@ function AdminDashboard({ onBack }) {
                 deadline: ""
             });
 
-        } catch (error) {
+        } catch {
             setMessage("Backend connection failed");
         }
     };

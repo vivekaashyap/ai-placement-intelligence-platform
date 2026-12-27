@@ -3,15 +3,14 @@ const protect = require("../middleware/authMiddleware");
 const PreparationPlan = require("../models/preparationPlanModel");
 const generatePreparationPlan = require("../services/generatePreparationPlan");
 
+const studentOnly = require("../middleware/studentOnly");
+const aiLimiter = require("../middleware/aiLimiter");
+
+const { withFallback, offlinePlan } = require("../services/aiFallback");
 const router = express.Router();
+router.use(protect, studentOnly);
 
-router.post("/", protect, async(req, res) => {
-    if (req.user.role !== "student") {
-        return res.status(403).json({
-            message: "Student access required"
-        });
-    }
-
+router.post("/", aiLimiter, async(req, res) => {
     const { skillGaps } = req.body || {};
 
     if (!Array.isArray(skillGaps) ||
@@ -39,7 +38,8 @@ router.post("/", protect, async(req, res) => {
             });
         }
 
-        const tasks = await generatePreparationPlan(skillGaps);
+        const { value: tasks, mode } = await withFallback(
+            () => generatePreparationPlan(skillGaps), () => offlinePlan(skillGaps));
 
         const plan = await PreparationPlan.create({
             user: req.user.id,
@@ -47,7 +47,7 @@ router.post("/", protect, async(req, res) => {
             tasks
         });
 
-        return res.status(201).json(plan);
+        return res.status(201).json({ ...plan.toObject(), mode });
 
     } catch (error) {
         if (error.code === 11000) {
@@ -56,20 +56,13 @@ router.post("/", protect, async(req, res) => {
             });
         }
 
-        console.error("Preparation plan error:", error.message);
 
         return res.status(503).json({
             message: "Preparation plan generation failed"
         });
     }
 });
-router.get("/", protect, async(req, res) => {
-    if (req.user.role !== "student") {
-        return res.status(403).json({
-            message: "Student access required"
-        });
-    }
-
+router.get("/", async(req, res) => {
     try {
         const plan = await PreparationPlan.findOne({
             user: req.user.id
@@ -89,13 +82,7 @@ router.get("/", protect, async(req, res) => {
     }
 });
 
-router.patch("/tasks/:taskId", protect, async(req, res) => {
-    if (req.user.role !== "student") {
-        return res.status(403).json({
-            message: "Student access required"
-        });
-    }
-
+router.patch("/tasks/:taskId", async(req, res) => {
     const { completed } = req.body || {};
 
     if (
@@ -132,6 +119,28 @@ router.patch("/tasks/:taskId", protect, async(req, res) => {
             message: "Failed to update task"
         });
     }
+});
+
+router.delete("/", async (req, res) => {
+    const plan = await PreparationPlan.findOneAndDelete({ user: req.user.id });
+    if (!plan) return res.status(404).json({ message: "Preparation plan not found" });
+    res.sendStatus(204);
+});
+
+router.post("/regenerate", aiLimiter, async (req, res) => {
+    const plan = await PreparationPlan.findOne({ user: req.user.id });
+    if (!plan) return res.status(404).json({ message: "Preparation plan not found" });
+
+    const { value: tasks, mode } = await withFallback(
+        () => generatePreparationPlan(plan.skillGaps), () => offlinePlan(plan.skillGaps));
+    // Preserve edits made while the model was generating the replacement tasks.
+    const updated = await PreparationPlan.findOneAndUpdate(
+        { _id: plan._id, user: req.user.id, updatedAt: plan.updatedAt },
+        { $set: { tasks } },
+        { returnDocument: "after", runValidators: true }
+    );
+    if (!updated) return res.status(409).json({ message: "Plan changed. Reload and try again." });
+    res.json({ ...updated.toObject(), mode });
 });
 
 module.exports = router;

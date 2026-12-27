@@ -2,15 +2,14 @@ const express = require("express");
 const protect = require("../middleware/authMiddleware");
 const generateQuestions = require("../services/interviewCoach");
 
+const studentOnly = require("../middleware/studentOnly");
+const aiLimiter = require("../middleware/aiLimiter");
+
+const { withFallback, offlineQuestions } = require("../services/aiFallback");
 const router = express.Router();
+router.use(protect, studentOnly);
 
-router.post("/questions", protect, async(req, res) => {
-    if (req.user.role !== "student") {
-        return res.status(403).json({
-            message: "Student access required"
-        });
-    }
-
+router.post("/questions", aiLimiter, async(req, res) => {
     const { jobRole, skillGaps } = req.body || {};
 
     if (
@@ -31,12 +30,11 @@ router.post("/questions", protect, async(req, res) => {
     }
 
     try {
-        const questions = await generateQuestions(jobRole, skillGaps);
+        const { value: questions, mode } = await withFallback(
+            () => generateQuestions(jobRole, skillGaps), () => offlineQuestions(jobRole, skillGaps));
 
-        return res.status(200).json({ questions });
-    } catch (error) {
-        console.error("Interview Coach error:", error.message);
-
+        return res.status(200).json({ questions, mode });
+    } catch {
         return res.status(503).json({
             message: "Question generation failed. Please try again."
         });

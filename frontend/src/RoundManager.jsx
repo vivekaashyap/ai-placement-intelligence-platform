@@ -1,3 +1,5 @@
+import { Button } from "./ui";
+import { api, paths } from "./api";
 import { useState } from "react";
 
 function RoundManager({ application, onUpdated }) {
@@ -9,11 +11,9 @@ function RoundManager({ application, onUpdated }) {
 
         const form = e.currentTarget;
         const formData = new FormData(form);
-        const token = sessionStorage.getItem("token");
-
         const url = roundId
-            ? `http://localhost:5000/api/applications/${application._id}/rounds/${roundId}`
-            : `http://localhost:5000/api/applications/${application._id}/rounds`;
+            ? `${paths.applications}/${application._id}/rounds/${roundId}`
+            : `${paths.applications}/${application._id}/rounds`;
 
         const body = roundId
             ? {
@@ -31,21 +31,10 @@ function RoundManager({ application, onUpdated }) {
         setMessage("");
 
         try {
-            const response = await fetch(url, {
+            const data = await api(url, {
                 method: roundId ? "PATCH" : "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`
-                },
-                body: JSON.stringify(body)
+                body
             });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                setMessage(data.message || "Round save failed");
-                return;
-            }
 
             onUpdated(data);
 
@@ -58,7 +47,7 @@ function RoundManager({ application, onUpdated }) {
             );
 
         } catch (error) {
-            setMessage("Backend connection failed");
+            setMessage(error.message);
         } finally {
             setLoading(false);
         }
@@ -77,22 +66,22 @@ function RoundManager({ application, onUpdated }) {
                         {round.name} — {new Date(round.date).toLocaleDateString()}
                     </p>
 
-                    <select name="result" defaultValue={round.result}>
+                    <select aria-label="Round result" name="result" defaultValue={round.result}>
                         <option value="Pending">Pending</option>
                         <option value="Passed">Passed</option>
                         <option value="Failed">Failed</option>
                     </select>
 
                     <textarea
-                        name="feedback"
+                        aria-label="Round feedback" name="feedback"
                         defaultValue={round.feedback || ""}
                         placeholder="Round feedback"
                         maxLength={2000}
                     />
 
-                    <button disabled={loading} type="submit">
+                    <Button disabled={loading} type="submit">
                         Update Round
-                    </button>
+                    </Button>
                 </form>
             ))}
 
@@ -100,20 +89,20 @@ function RoundManager({ application, onUpdated }) {
 
             <form onSubmit={e => handleRoundSubmit(e)}>
                 <input
-                    name="name"
+                    aria-label="Round name" name="name"
                     placeholder="Technical Round"
                     maxLength={100}
                     required
                 />
 
-                <input name="date" type="date" required />
+                <input aria-label="Round date" name="date" type="date" required />
 
-                <button disabled={loading} type="submit">
+                <Button disabled={loading} type="submit">
                     Add Round
-                </button>
+                </Button>
             </form>
 
-            <p>{message}</p>
+            <p role="status">{message}</p>
         </div>
     );
 }

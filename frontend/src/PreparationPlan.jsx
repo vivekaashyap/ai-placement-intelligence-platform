@@ -1,43 +1,34 @@
+import { Button } from "./ui";
+import { api, paths } from "./api";
 import { useEffect, useState } from "react";
 
-function PreparationPlan({ onBack }) {
+function PreparationPlan() {
     const [plan, setPlan] = useState(null);
+    const [canGenerate, setCanGenerate] = useState(false);
     const [skillGaps, setSkillGaps] = useState("");
     const [message, setMessage] = useState("Loading...");
     const [loading, setLoading] = useState(false);
 
-    const token = sessionStorage.getItem("token");
-    const url = "http://localhost:5000/api/preparation-plan";
+    const url = paths.plan;
 
     useEffect(() => {
+        const controller = new AbortController();
         const fetchPlan = async () => {
             try {
-                const response = await fetch(url, {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                });
+                const data = await api(url, { signal: controller.signal });
 
-                if (response.status === 404) {
-                    setMessage("No preparation plan yet.");
-                    return;
-                }
-
-                if (!response.ok) {
-                    setMessage("Failed to load plan");
-                    return;
-                }
-
-                const data = await response.json();
                 setPlan(data);
                 setMessage("");
             } catch (error) {
-                setMessage("Backend connection failed");
+                if (controller.signal.aborted) return;
+                setCanGenerate(error.status === 404);
+                setMessage(error.status === 404 ? "No preparation plan yet." : error.message);
             }
         };
 
         fetchPlan();
-    }, [token, url]);
+        return () => controller.abort();
+    }, [url]);
 
     const handleGenerate = async (e) => {
         e.preventDefault();
@@ -45,31 +36,20 @@ function PreparationPlan({ onBack }) {
         setMessage("");
 
         try {
-            const response = await fetch(url, {
+            const data = await api(url, {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`
-                },
-                body: JSON.stringify({
+                body: {
                     skillGaps: skillGaps
                         .split(",")
                         .map(skill => skill.trim())
                         .filter(Boolean)
-                })
+                }
             });
 
-            const data = await response.json();
-
-            if (!response.ok) {
-                setMessage(data.message || "Generation failed");
-                return;
-            }
-
             setPlan(data);
-            setMessage("Plan generated successfully");
+            setMessage(data.mode === "offline" ? "AI unavailable. An offline study plan was created." : "Plan generated successfully");
         } catch (error) {
-            setMessage("Backend connection failed");
+            setMessage(error.message);
         } finally {
             setLoading(false);
         }
@@ -80,26 +60,34 @@ function PreparationPlan({ onBack }) {
         setMessage("");
 
         try {
-            const response = await fetch(`${url}/tasks/${taskId}`, {
+            const data = await api(`${url}/tasks/${taskId}`, {
                 method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`
-                },
-                body: JSON.stringify({ completed })
+                body: { completed }
             });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                setMessage(data.message || "Update failed");
-                return;
-            }
 
             setPlan(data);
             setMessage("Task updated");
         } catch (error) {
-            setMessage("Backend connection failed");
+            setMessage(error.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const changePlan = async (regenerate) => {
+        const prompt = regenerate ? "Replace all tasks and reset progress?" : "Delete your preparation plan?";
+        if (!window.confirm(prompt)) return;
+        setLoading(true);
+        setMessage("");
+        try {
+            const data = await api(regenerate ? url + "/regenerate" : url, {
+                method: regenerate ? "POST" : "DELETE"
+            });
+            setPlan(regenerate ? data : null);
+            setCanGenerate(!regenerate);
+            setMessage(regenerate ? (data.mode === "offline" ? "Offline plan generated." : "Plan regenerated") : "Plan deleted");
+        } catch (error) {
+            setMessage(error.message);
         } finally {
             setLoading(false);
         }
@@ -112,28 +100,29 @@ function PreparationPlan({ onBack }) {
     return (
         <div className="dashboard-page">
             <h1>AI Preparation Plan</h1>
+            <p>Submitted text is processed by the configured AI provider (local or cloud).</p>
 
-            <button onClick={onBack}>Back to Dashboard</button>
+            <p role="status">{message}</p>
 
-            <p>{message}</p>
-
-            {!plan && message !== "Loading..." && (
+            {!plan && canGenerate && (
                 <form className="company-form" onSubmit={handleGenerate}>
                     <input
-                        placeholder="MongoDB, Docker"
+                        aria-label="Skill gaps, comma-separated" placeholder="MongoDB, Docker"
                         value={skillGaps}
                         onChange={e => setSkillGaps(e.target.value)}
                         required
                     />
 
-                    <button disabled={loading} type="submit">
+                    <Button disabled={loading} type="submit">
                         {loading ? "Generating..." : "Generate Plan"}
-                    </button>
+                    </Button>
                 </form>
             )}
 
             {plan && (
                 <>
+                    <Button disabled={loading} onClick={() => changePlan(true)}>Regenerate plan</Button>
+                    <Button disabled={loading} onClick={() => changePlan(false)}>Delete plan</Button>
                     <h2>Learning Progress</h2>
                     <p>{completedCount} / {plan.tasks.length} tasks completed</p>
 

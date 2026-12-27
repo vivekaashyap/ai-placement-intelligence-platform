@@ -28,7 +28,7 @@ function Register({ onBack }) {
             }
 
             setMessage("Registration successful! Ab login karo.");
-        } catch (error) {
+        } catch {
             setMessage("Backend connection failed");
         }
     };

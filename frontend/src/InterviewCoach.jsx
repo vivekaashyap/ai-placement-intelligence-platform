@@ -1,7 +1,9 @@
+import { Button } from "./ui";
+import { api, paths } from "./api";
 import { useState } from "react";
 import AnswerFeedback from "./AnswerFeedback";
 
-function InterviewCoach({ onBack }) {
+function InterviewCoach() {
     const [jobRole, setJobRole] = useState("");
     const [skillGaps, setSkillGaps] = useState("");
     const [questions, setQuestions] = useState([]);
@@ -16,36 +18,24 @@ function InterviewCoach({ onBack }) {
         setQuestions([]);
 
         try {
-            const token = sessionStorage.getItem("token");
-
-            const response = await fetch(
-                "http://localhost:5000/api/interview-coach/questions",
+            const data = await api(
+                paths.coach,
                 {
                     method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`
-                    },
-                    body: JSON.stringify({
+                    body: {
                         jobRole,
                         skillGaps: skillGaps
                             .split(",")
                             .map(skill => skill.trim())
                             .filter(Boolean)
-                    })
+                    }
                 }
             );
 
-            const data = await response.json();
-
-            if (!response.ok) {
-                setMessage(data.message || "Generation failed");
-                return;
-            }
-
             setQuestions(data.questions);
+            if (data.mode === "offline") setMessage("AI unavailable. Showing offline practice questions.");
         } catch (error) {
-            setMessage("Backend connection failed");
+            setMessage(error.message);
         } finally {
             setLoading(false);
         }
@@ -54,12 +44,11 @@ function InterviewCoach({ onBack }) {
     return (
         <div className="dashboard-page">
             <h1>AI Interview Coach</h1>
-
-            <button onClick={onBack}>Back</button>
+            <p>Submitted text is processed by the configured AI provider (local or cloud).</p>
 
             <form className="company-form" onSubmit={handleGenerate}>
                 <input
-                    placeholder="Job Role"
+                    aria-label="Job Role" placeholder="Job Role"
                     value={jobRole}
                     onChange={e => setJobRole(e.target.value)}
                     maxLength={100}
@@ -67,17 +56,17 @@ function InterviewCoach({ onBack }) {
                 />
 
                 <input
-                    placeholder="Skill gaps, e.g. MongoDB, Docker"
+                    aria-label="Skill gaps, e.g. MongoDB, Docker" placeholder="Skill gaps, e.g. MongoDB, Docker"
                     value={skillGaps}
                     onChange={e => setSkillGaps(e.target.value)}
                 />
 
-                <button type="submit" disabled={loading}>
+                <Button type="submit" disabled={loading}>
                     {loading ? "Generating..." : "Generate Questions"}
-                </button>
+                </Button>
             </form>
 
-            <p>{message}</p>
+            <p role="status">{message}</p>
 
             {questions.map((item, index) => (
     <div className="company-card" key={index}>

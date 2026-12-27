@@ -1,3 +1,5 @@
+import { Button } from "./ui";
+import { api, paths } from "./api";
 import { useState } from "react";
 
 function AnswerFeedback({ question }) {
@@ -13,30 +15,17 @@ function AnswerFeedback({ question }) {
         setMessage("");
 
         try {
-            const token = sessionStorage.getItem("token");
-
-            const response = await fetch(
-                "http://localhost:5000/api/answer-feedback",
+            const data = await api(
+                paths.feedback,
                 {
                     method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`
-                    },
-                    body: JSON.stringify({ question, answer })
+                    body: { question, answer }
                 }
             );
 
-            const data = await response.json();
-
-            if (!response.ok) {
-                setMessage(data.message || "Feedback failed");
-                return;
-            }
-
             setFeedback(data.feedback);
         } catch (error) {
-            setMessage("Backend connection failed");
+            setMessage(error.message);
         } finally {
             setLoading(false);
         }
@@ -46,7 +35,7 @@ function AnswerFeedback({ question }) {
         <div>
             <form onSubmit={handleSubmit}>
                 <textarea
-                    placeholder="Write your answer here"
+                    aria-label="Write your answer here" placeholder="Write your answer here"
                     value={answer}
                     onChange={e => setAnswer(e.target.value)}
                     maxLength={4000}
@@ -54,12 +43,12 @@ function AnswerFeedback({ question }) {
                     required
                 />
 
-                <button type="submit" disabled={loading}>
+                <Button type="submit" disabled={loading}>
                     {loading ? "Analyzing..." : "Get Feedback"}
-                </button>
+                </Button>
             </form>
 
-            <p>{message}</p>
+            <p role="status">{message}</p>
 
             {feedback && (
                 <div>

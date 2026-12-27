@@ -1,0 +1,42 @@
+services:
+  app:
+    build: .
+    init: true
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      NODE_ENV: development
+      APP_ORIGIN: http://localhost:5000
+      PORT: 5000
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the shell or a private root .env file}
+      MONGO_URI: mongodb://mongo:27017/placement
+      AI_PROVIDER: ${AI_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:1.7b}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-300000}
+      CLOUD_AI_URL: ${CLOUD_AI_URL:-}
+      CLOUD_AI_MODEL: ${CLOUD_AI_MODEL:-}
+      CLOUD_AI_KEY: ${CLOUD_AI_KEY:-}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  mongo:
+    image: mongo:7.0
+    volumes:
+      - placement-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand('ping').ok ? 0 : 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    volumes:
+      - placement-models:/root/.ollama
+
+volumes:
+  placement-data:
+  placement-models:

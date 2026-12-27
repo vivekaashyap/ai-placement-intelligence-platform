@@ -2,15 +2,13 @@ const express = require("express");
 const protect = require("../middleware/authMiddleware");
 const getAnswerFeedback = require("../services/answerFeedback");
 
+const studentOnly = require("../middleware/studentOnly");
+const aiLimiter = require("../middleware/aiLimiter");
+
 const router = express.Router();
+router.use(protect, studentOnly);
 
-router.post("/", protect, async(req, res) => {
-    if (req.user.role !== "student") {
-        return res.status(403).json({
-            message: "Student access required"
-        });
-    }
-
+router.post("/", aiLimiter, async(req, res) => {
     const { question, answer } = req.body || {};
 
     if (
@@ -30,9 +28,7 @@ router.post("/", protect, async(req, res) => {
         const feedback = await getAnswerFeedback(question, answer);
 
         return res.status(200).json({ feedback });
-    } catch (error) {
-        console.error("Answer Feedback error:", error.message);
-
+    } catch {
         return res.status(503).json({
             message: "Feedback generation failed. Please try again."
         });

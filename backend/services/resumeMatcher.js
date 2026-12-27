@@ -1,7 +1,7 @@
 const extractSkills = require("./skillExtractor");
 const calculateMatchScore = require("../utils/matchScore");
 
-async function matchResume({ resumeText, jobDescription, consent }) {
+async function matchResume({ resumeText, jobDescription, consent }, extract = extractSkills) {
     if (consent !== true) {
         throw new Error("Consent required");
     }
@@ -17,8 +17,8 @@ async function matchResume({ resumeText, jobDescription, consent }) {
         throw new Error("Invalid input");
     }
 
-    const resumeSkills = await extractSkills(resumeText);
-    const jobSkills = await extractSkills(jobDescription);
+    const resumeSkills = await extract(resumeText);
+    const jobSkills = await extract(jobDescription);
 
     const result = calculateMatchScore(
         resumeSkills.map(skill => skill.name),

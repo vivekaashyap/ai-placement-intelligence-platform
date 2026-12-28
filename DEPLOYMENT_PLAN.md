@@ -1,12 +1,31 @@
-# Deployment guide
+# Deployment and Operations Guide
 
-The repository includes a local Compose stack and a Render Blueprint for a single HTTPS web service. Preparing these files does not create infrastructure. Review the hosting plan, database, backups and optional model-provider costs with the owner before provisioning or deploying.
+This guide covers the live Vercel + MongoDB Atlas deployment, local development, Docker Compose, and optional Render hosting. All instructions assume Node.js 24 and a repository checkout of the `main` branch.
 
-## 1. Run the quality checks
+**Production URL:** [Placement Tracker](https://ai-placement-intelligence-platform-dusky.vercel.app/)  
+**Health check:** [GET /health](https://ai-placement-intelligence-platform-dusky.vercel.app/health)
 
-Use Node.js 24. From the repository root:
+## 1. Architecture and deployment files
 
-```sh
+| File | Purpose |
+| --- | --- |
+| `vercel.json` | Defines install/build commands, frontend output and API rewrites |
+| `api/handler.js` | Vercel function entry point |
+| `backend/vercelHandler.js` | Validates environment and manages the MongoDB connection |
+| `backend/app.js` | Shared Express API and middleware |
+| `backend/server.js` | Native Node.js server entry point |
+| `Dockerfile` | Alternative single-origin container build |
+| `compose.yaml` | Local application, database and optional Ollama services |
+| `render.yaml` | Optional Render Blueprint |
+| `.github/workflows/backend-tests.yml` | Automated tests, lint, build and container checks |
+
+Keep all three Vercel configuration/handler files in the production branch. A static frontend deployment without these files may load the UI but return HTTP 404 on `/health` and `/api/*`. Do not remove Docker or Compose configuration while CI still validates and builds the container.
+
+## 2. Quality checks before deployment
+
+Run from the repository root.
+
+```bash
 npm ci --prefix backend
 npm test --prefix backend
 npm ci --prefix frontend
@@ -14,52 +33,120 @@ npm run lint --prefix frontend
 npm run build --prefix frontend
 ```
 
-The integration suite starts and stops its own MongoDB process. The first run needs network access to fetch the MongoDB binary unless `MONGOMS_SYSTEM_BINARY` points to a compatible installed executable. A running MongoDB service, model server, cloud key and admin account are unnecessary for tests.
+The integration suite starts an isolated MongoDB process and stubs model calls. It does not require production database credentials, a hosted model key, or a real admin account. The first test run may download a MongoDB binary. Set `MONGOMS_SYSTEM_BINARY` to a compatible installed binary if needed.
 
-## 2. Validate the local Compose stack
+## 3. Production deployment on Vercel
 
-Install Docker Engine with Compose. Generate a secret with `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Put the result in a private root `.env` as `JWT_SECRET=...`. This file supplies Compose interpolation. Native development uses `backend/.env` instead.
+1. Import the GitHub repository and select `main` as the production branch. Verify that the production branch contains `vercel.json`, `api/handler.js`, and `backend/vercelHandler.js`.
+2. Leave the root directory at the repository root. Select the framework preset **Other** if asked. The included configuration installs backend production dependencies and frontend dependencies, builds Vite, and publishes `frontend/dist`.
+3. In the project environment settings, configure the following production values. Keep credentials private and restrict MongoDB user permissions to the application database.
 
-```sh
+| Name | Value / requirement |
+| --- | --- |
+| `MONGO_URI` | Atlas connection string with the intended database name |
+| `JWT_SECRET` | Stable random secret of at least 32 bytes |
+| `APP_ORIGIN` | `https://ai-placement-intelligence-platform-dusky.vercel.app` |
+| `AI_PROVIDER` | `groq` for hosted AI, or `disabled` for core workflows |
+| `GROQ_API_KEY` | Backend-only private key when Groq is enabled |
+| `GROQ_MODEL` | `openai/gpt-oss-20b` or another supported model |
+| `AI_TIMEOUT_MS` | Optional per-call timeout, e.g. `30000` |
+
+Generate JWT secrets locally using `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Do not regenerate a working production secret for routine deployments.
+
+4. Configure the Atlas database user and IP access list. Where a fixed outbound IP is available, restrict access to it. Broad IP access should be reviewed, paired with a strong unique database password and narrowly scoped database permissions. Configure backups as appropriate.
+5. Deploy and open the stable production domain. Production environment changes apply to new deployments, so redeploy after editing them. Verify `/health` returns HTTP 200 and `{"status":"ready"}`.
+
+The stable production origin must match browser requests exactly. A unique preview/deployment hostname is different and can produce `Trusted Origin required` on login or registration. Do not disable origin validation to resolve this error. Keep `APP_ORIGIN` free of path, query parameters and hash fragments.
+
+## 4. Provision the admin account
+
+Student self-registration creates student accounts only. Seed the admin from a trusted checkout with access to the same Atlas database as Vercel. Use a private backend `.env` file or temporary shell variables. Do not put admin credentials in the repository or frontend.
+
+Windows PowerShell (from the repo root):
+
+```powershell
+$env:MONGO_URI = [System.Net.NetworkCredential]::new("", (Read-Host "Production MongoDB URI" -AsSecureString)).Password
+$env:ADMIN_EMAIL = Read-Host "Admin email"
+$env:ADMIN_PASSWORD = [System.Net.NetworkCredential]::new("", (Read-Host "Admin password" -AsSecureString)).Password
+npm run seed:admin --prefix backend
+$LASTEXITCODE
+Remove-Item Env:MONGO_URI, Env:ADMIN_EMAIL, Env:ADMIN_PASSWORD
+```
+
+An exit code of 0 indicates success. The seed preserves the password of an existing admin; it does not reset passwords or promote an existing student account. Use a unique email and strong password. When the local Node.js resolver cannot query SRV records, Atlas can supply a standard `mongodb://` connection string through the Legacy URI String option. Preserve its TLS, replica set and authentication parameters, URL-encode credentials and use the same database name as production. Keep the working Vercel URI unchanged unless database credentials are rotated.
+
+## 5. Optional AI providers
+
+| Provider | Environment |
+| --- | --- |
+| Groq | `AI_PROVIDER=groq`, `GROQ_API_KEY`, `GROQ_MODEL` |
+| Ollama | `AI_PROVIDER=ollama`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL` |
+| Compatible cloud | `AI_PROVIDER=cloud`, `CLOUD_AI_URL`, `CLOUD_AI_KEY`, `CLOUD_AI_MODEL` |
+| Disabled | `AI_PROVIDER=disabled` |
+
+Groq is the hosted provider configured for the Vercel deployment. Cloud providers receive submitted model content. Review their data handling and quotas, and use synthetic content for tests. Provider credentials belong only in backend environment settings.
+
+Resume matching, interview questions and preparation planning can return limited offline results during eligible provider failures. Answer feedback requires an active provider. Core placement workflows operate independently of model availability.
+
+## 6. Local development and optional Docker hosting
+
+For native development, follow the setup in [README.md](README.md). Express runs on port 5000 and Vite on port 5173.
+
+For Docker Compose, install Docker Engine with Compose. Put a private random `JWT_SECRET` in the root `.env` file. Native development instead reads `backend/.env`.
+
+```bash
 docker compose config --quiet
 docker compose up --build -d
 docker compose ps
 ```
 
-Open [the dashboard](http://localhost:5000/dashboard/) and [the readiness check](http://localhost:5000/health). Use the hostname `localhost` for this stack because the configured Origin is exact. MongoDB uses a named volume on the private Compose network. Only the app port is published, on loopback. The local Compose settings support HTTP development. Production uses the Docker image with HTTPS ingress and a dedicated authenticated database.
+Open [the dashboard](http://localhost:5000/dashboard/) and [the readiness check](http://localhost:5000/health). MongoDB uses a private network and a named data volume. The app port is bound to loopback. Use `localhost` to match the configured origin.
 
-For an admin, export `ADMIN_EMAIL` and `ADMIN_PASSWORD` in your shell, then run:
+Optional local Ollama:
 
-```sh
+```bash
+docker compose --profile ai up -d
+docker compose exec ollama ollama pull qwen3:1.7b
+```
+
+To seed an admin through Docker, set the temporary admin variables in your shell and run:
+
+```bash
 docker compose exec -e ADMIN_EMAIL -e ADMIN_PASSWORD app npm run seed:admin
 ```
 
-The seed preserves an existing admin password and rejects an email already registered to a student. Remove the seed credentials from your shell afterward. To stop the demo while retaining its data, run `docker compose down`.
+Clear the temporary credentials afterward. Stop the stack while retaining the named data volume with `docker compose down`.
 
-## 3. Choose AI settings
+## 7. Optional Render deployment
 
-| Setting | Purpose |
-|---|---|
-| `AI_PROVIDER=ollama` | Default. Uses `OLLAMA_BASE_URL` and `OLLAMA_MODEL` (default `qwen3:1.7b`). Native Ollama defaults to loopback port 11434. |
-| `AI_PROVIDER=disabled` | Skips model calls. Core workflows and existing plans remain accessible. |
-| `AI_PROVIDER=cloud` | Requires `CLOUD_AI_URL` (full HTTPS chat-completions URL), `CLOUD_AI_MODEL` and `CLOUD_AI_KEY`. The provider must accept a JSON-schema response format and return JSON text in the first choice's message. |
-| `AI_TIMEOUT_MS` | Per-call deadline, from 1 to 300000 ms. Default 300000. Resume matching performs two calls. |
+The repository also includes a Render Blueprint for a Docker web service. Import `render.yaml` if choosing Render, review its plan and actual quotas, set the database URI, exact HTTPS origin, JWT secret, and optional provider settings. The current Blueprint selects Groq; provide `GROQ_API_KEY` or adjust the provider to disabled before deployment. The container exposes its frontend at `/dashboard/` and its readiness check at `/health`.
 
-For the optional local Ollama container, run `docker compose --profile ai up -d`, followed by `docker compose exec ollama ollama pull qwen3:1.7b`. First use requires model download space and sufficient memory. Select cloud mode only after approving the provider's data handling and charges. Model credentials belong on the backend. An outage returns HTTP 503 on generation endpoints without disabling sign-in, company browsing, applications or analytics.
+Vercel is the current live hosting path. Render and Docker are supported alternatives and do not need to be deployed to use the Vercel application.
 
-## 4. Prepare hosted deployment
+## 8. Post-deployment verification and rollback
 
-1. Choose an approved MongoDB deployment and database name. Create an application-scoped database user, restrict network access to the hosting service and configure backups. Store the connection string as a secret.
-2. Review `render.yaml` and the service plan in the hosting console. The Blueprint defines a Docker web service, manual deploys and a `/health` check. Supply your own database. Review current quotas and billing terms before approval.
-3. Once deployment is authorized, import the Blueprint, supply `MONGO_URI` and set `APP_ORIGIN` to the exact public HTTPS origin (scheme and hostname, optional port, no path). Use the stable generated `JWT_SECRET`. If the assigned hostname changes, update `APP_ORIGIN` to match. The Blueprint selects cloud AI. Supply CLOUD_AI_URL, CLOUD_AI_MODEL and CLOUD_AI_KEY in Render during setup. To run without a provider, choose AI_PROVIDER=disabled.
-4. Build and start the root Dockerfile. The platform supplies `PORT`. The image serves the frontend under `/dashboard/` and the API under `/api` on that same origin. For another container host, terminate TLS at its ingress and supply the same environment variables. Keep a single instance while using process-local rate limits.
-5. Seed the admin once using the approved database URI and temporary admin credentials. Run `npm run seed:admin` from a trusted backend checkout with database access, or from an authorized service shell. Keep these credentials out of the image, Blueprint and logs.
+- Check `GET /health` for status 200 and `{"status":"ready"}`.
+- Check `GET /api/auth/me` without a session for HTTP 401. This confirms routing and authentication are responding.
+- Open the stable production website, register or sign in to a designated test student, refresh a protected page and log out.
+- Use a separately provisioned test admin to create a synthetic opportunity, apply as the test student, update a status and interview round, then check analytics.
+- Test model features with synthetic text. Check whether results are in AI or offline mode.
+- Inspect deployment logs and GitHub Actions. Do not log secrets, full connection URIs, private resume text or session cookies.
 
-See the [Render Blueprint reference](https://render.com/docs/blueprint-spec) for service and environment fields.
+Before an upgrade, identify the last healthy deployment and maintain restorable database backups. If a release fails, revert or promote/roll back to the known-good deployment using Vercel's deployment controls. Preserve the existing database and stable credentials. Verify health and sign-in again. Review any intentional data restoration separately.
 
-## 5. Verify and roll back
+## 9. Troubleshooting
 
-- Check `GET /health` for HTTP 200 and `{"status":"ready"}`. A disconnected database returns 503 while the API is running. AI availability is independent of readiness.
-- Open `/dashboard/`, register a test student, sign in, refresh a protected route and log out. Follow the README demo to check eligibility, applications, rounds and analytics.
-- Inspect stdout for JSON request records containing method, route template, status and elapsed milliseconds. Check browser responses for CSP and the production Secure session cookie. Use synthetic text for the first AI check if model use is authorized.
-- Before an upgrade, record the previous release/image and take a restorable database backup. If the release fails, restore the previous image with the same database configuration and JWT secret. Restore data from backup only after reviewing the impact separately.
+| Error | Check |
+| --- | --- |
+| HTTP 404 from `/health` or `/api/*` | Confirm production branch and all three Vercel handler/configuration files |
+| Invalid database URI | Confirm exact URI syntax and percent-encoded reserved characters in credentials |
+| Database authentication failed | Check database username, password and application-scoped permissions |
+| Database connection unavailable | Review Atlas access list, cluster availability and network connectivity |
+| Local `querySrv ECONNREFUSED` | Node.js DNS lookup failed; check DNS or use Atlas standard non-SRV URI locally |
+| Trusted Origin required | Use the stable production URL and correct `APP_ORIGIN` |
+| Admin invalid email/password | Confirm admin role and account in the exact production database; existing admin password is preserved by seeding |
+| AI unavailable | Verify model provider configuration, token quota, model availability and timeout |
+
+## 10. Operational notes
+
+Hosting and AI free-tier limits can change. Keep deployment secrets out of Git and chat, rotate exposed credentials, update dependent services after rotation, and review backups, session expiry, rate limits and monitoring before using the platform for real placement data.

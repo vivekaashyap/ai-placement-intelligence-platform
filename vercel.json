@@ -1,0 +1,10 @@
+{
+  "framework": null,
+  "installCommand": "npm ci --prefix backend --omit=dev && npm ci --prefix frontend --include=dev",
+  "buildCommand": "npm run build --prefix frontend",
+  "outputDirectory": "frontend/dist",
+  "rewrites": [
+    { "source": "/health", "destination": "/api/handler" },
+    { "source": "/api/:path*", "destination": "/api/handler" }
+  ]
+}

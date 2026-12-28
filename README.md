@@ -255,9 +255,9 @@ A first test run may download a MongoDB binary. Set `MONGOMS_SYSTEM_BINARY` to a
 
 ### Vercel + MongoDB Atlas
 
-The live application is hosted on Vercel with MongoDB Atlas. The Vercel-specific serverless handler and deployment configuration are on the [`vercel-production` branch](https://github.com/vivekaashyap/ai-placement-intelligence-platform/tree/vercel-production).
+The live application is hosted on Vercel with MongoDB Atlas. The Vercel-specific serverless handler and deployment configuration are included in the `main` branch.
 
-1. Import the repository into Vercel and choose the branch containing `vercel.json`.
+1. Import the repository into Vercel and set the production branch to `main`.
 2. Keep the repository root as the deployment root. The configuration defines frontend build and API rewrites.
 3. Configure production environment variables through the hosting dashboard.
 4. Deploy, use the stable production domain, and check `/health`.
@@ -323,7 +323,7 @@ DEPLOYMENT_PLAN.md     Deployment and operations guide
 README.md              Project documentation
 ```
 
-The Vercel production branch also contains `api/handler.js`, `backend/vercelHandler.js`, and `vercel.json`.
+The repository also contains `api/handler.js`, `backend/vercelHandler.js`, and `vercel.json` for Vercel deployment.
 
 ## Demo workflow
 

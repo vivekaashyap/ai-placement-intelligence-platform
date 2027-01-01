@@ -20,7 +20,7 @@ export default function Analytics() {
         });
         return () => controller.abort();
     }, []);
-    return <><h1>Placement analytics</h1>{error ? <p role="alert">{error}</p> : !data ? <p role="status">Loading analytics…</p> : <>
+    return <><h1>Career analytics</h1>{error ? <p role="alert">{error}</p> : !data ? <p role="status">Loading analytics…</p> : <>
         <div className="metrics">{[["Applications", data.totalApplications], ["Selected", data.statusCounts.Selected],
             ["Rejected", data.statusCounts.Rejected], ["Selection rate", data.selectionRate + "%"]].map(([name, value]) =>
             <Card key={name}><p>{name}</p><strong>{value}</strong></Card>)}</div>

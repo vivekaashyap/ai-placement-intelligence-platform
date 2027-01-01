@@ -16,7 +16,7 @@ async function generateJson({ schema, messages, temperature }) {
     if (cloud) headers.Authorization = "Bearer " + config.key;
     const body = cloud
         ? { model: config.model, messages, temperature, response_format: {
-            type: "json_schema", json_schema: { name: "placement_result", schema }
+            type: "json_schema", json_schema: { name: "untamed_career_result", schema }
         } }
         : { model: config.model, messages, stream: false, think: false, format: schema,
             options: temperature === undefined ? undefined : { temperature } };

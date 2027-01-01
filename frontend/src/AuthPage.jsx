@@ -25,13 +25,13 @@ export default function AuthPage({ register, onLogin, notice }) {
             <div className="contours" aria-hidden="true">{Array.from({length: 16}, (_, i) =>
                 <i key={i} style={{ "--i": i }}/>)}</div>
             <div className="auth-caption"><span className="caption-rule"/>
-                <h2>Your placement<br/><em>workspace.</em></h2>
+                <h2>Your career<br/><em>workspace.</em></h2>
                 <p>Track applications, explore opportunities, and prepare for interviews.</p>
             </div>
         </section>
         <section className="auth-side"><form className="auth-form" onSubmit={submit}>
             <h1>{register ? "Create an account" : "Welcome back"}</h1>
-            <p>{register ? "Register for a student workspace." : "Sign in to your placement workspace."}</p>
+            <p>{register ? "Register for a student workspace." : "Sign in to your career workspace."}</p>
             {!register && <fieldset className="role-picker" disabled={busy}>
                 <legend>Sign in as</legend>
                 {["student", "admin"].map(value => <label key={value}>
@@ -40,13 +40,13 @@ export default function AuthPage({ register, onLogin, notice }) {
                     {value === "admin" ? "Admin" : "Student"}
                 </label>)}
             </fieldset>}
-            {!register && role === "admin" && <p>Use your authorized placement staff account.</p>}
+            {!register && role === "admin" && <p>Use your authorized admin account.</p>}
             <label>Email address<input type="email" name="email" placeholder="you@example.com" autoComplete="username" required/></label>
             <label>Password<input type="password" name="password" placeholder={register ? "At least 8 characters" : "Enter your password"}
                 autoComplete={register ? "new-password" : "current-password"} minLength={register ? 8 : undefined} required/></label>
             <Button disabled={busy}>{busy ? "Please wait…" : register ? "Create account" : "Sign in"} <span aria-hidden="true">→</span></Button>
             {(message || notice) && <p role="status">{message || notice}</p>}
-            {(register || role === "student") && <p className="auth-switch">{register ? "Already registered? " : "New to Placement Tracker? "}
+            {(register || role === "student") && <p className="auth-switch">{register ? "Already registered? " : "New to Untamed Career? "}
                 <Link to={register ? "/login" : "/register"}>{register ? "Sign in" : "Create a student account"}</Link></p>}
         </form></section>
     </main>;

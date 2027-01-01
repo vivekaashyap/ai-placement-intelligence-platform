@@ -30,13 +30,13 @@ export function Modal({ title, onClose, children }) {
     </dialog>;
 }
 export function Brand() {
-    return <div className="brand"><span className="brand-icon" aria-hidden="true"><i/><i/><i/></span>Placement Tracker</div>;
+    return <div className="brand"><span className="brand-icon" aria-hidden="true"><i/><i/><i/></span>Untamed Career</div>;
 }
 
 export function ThemeToggle() {
     const [dark, setDark] = useState(() => {
         try {
-            const saved = localStorage.getItem("placement-theme");
+            const saved = localStorage.getItem("untamed-career-theme");
             if (saved) return saved === "dark";
         } catch { /* Use the system preference when storage is unavailable. */ }
         return window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -47,7 +47,7 @@ export function ThemeToggle() {
     function toggle() {
         const next = !dark;
         setDark(next);
-        try { localStorage.setItem("placement-theme", next ? "dark" : "light"); } catch { /* Session-only choice. */ }
+        try { localStorage.setItem("untamed-career-theme", next ? "dark" : "light"); } catch { /* Session-only choice. */ }
     }
     return <Button variant="quiet" className="theme-toggle" aria-label="Dark mode" aria-pressed={dark} onClick={toggle} type="button">
         <span aria-hidden="true">{dark ? "☾" : "☼"}</span> {dark ? "Dark" : "Light"}

@@ -26,7 +26,7 @@ function home(role) { return role ? "/" + role + "/" + pages[role][0][0] : "/log
 
 function Landing() {
     return <main className="landing"><header><Brand/><div className="actions"><ThemeToggle/><Link to="/login">Sign in</Link></div></header>
-        <section className="landing-hero"><div><h1>Your placement<br/><em>workspace.</em></h1>
+        <section className="landing-hero"><div><h1>Your career<br/><em>workspace.</em></h1>
             <p>Find campus openings, track applications, and prepare for your next interview.</p>
             <div className="actions"><Link className="btn" to="/login">Sign in</Link>
                 <Link className="btn quiet" to="/register">Create a student account</Link></div></div>
@@ -48,7 +48,7 @@ function Workspace({ role, logout }) {
     const [error, setError] = useState("");
     const location = useLocation();
     const title = pages[role].find(([path]) => location.pathname.endsWith("/" + path))?.[1] || "Workspace";
-    useEffect(() => { document.title = title + " · Placement Tracker"; }, [title]);
+    useEffect(() => { document.title = title + " · Untamed Career"; }, [title]);
     return <div className="shell">
         <a className="skip" href="#content" onClick={e => { e.preventDefault(); document.getElementById("content").focus(); }}>Skip to content</a>
         <aside><Brand/><Button className="menu-toggle" variant="quiet" aria-expanded={open} aria-controls="sidebar-links"
@@ -87,7 +87,7 @@ function SessionRoutes() {
         return () => { controller.abort(); window.removeEventListener("session-expired", expired); };
     }, [attempt]);
     useEffect(() => {
-        if (!session.role) document.title = (location.pathname === "/" ? "Welcome" : location.pathname === "/register" ? "Create account" : "Sign in") + " · Placement Tracker";
+        if (!session.role) document.title = (location.pathname === "/" ? "Welcome" : location.pathname === "/register" ? "Create account" : "Sign in") + " · Untamed Career";
     }, [location.pathname, session.role]);
     if (session.loading) return <p className="state" role="status">Checking session…</p>;
     if (session.error) return <div className="state" role="alert">{session.error} <Button onClick={() => {

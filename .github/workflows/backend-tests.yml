@@ -1,4 +1,4 @@
-name: Placement Tracker checks
+name: Untamed Career checks
 
 on: [push, pull_request]
 permissions:
@@ -39,4 +39,4 @@ jobs:
         env:
           JWT_SECRET: ci-compose-validation-only
       - name: Build container image
-        run: docker build --tag placement-tracker:ci .
+        run: docker build --tag untamed-career:ci .

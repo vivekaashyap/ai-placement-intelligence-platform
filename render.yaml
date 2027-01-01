@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: placement-tracker
+    name: untamed-career
     runtime: docker
     plan: free
     autoDeployTrigger: off

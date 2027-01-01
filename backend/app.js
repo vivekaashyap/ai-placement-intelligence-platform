@@ -62,7 +62,7 @@ app.use("/api/preparation-plan", preparationPlanRoutes);
 
 app.get("/", (req, res) => {
     if (process.env.NODE_ENV === "production") return res.redirect("/dashboard/");
-    res.send("Placement Tracker API is running");
+    res.send("Untamed Career API is running");
 });
 
 app.use(errorHandler);

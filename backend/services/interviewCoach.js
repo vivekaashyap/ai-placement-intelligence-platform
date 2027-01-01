@@ -31,7 +31,7 @@ async function generateQuestions(jobRole, skillGaps) {
         messages: [{
                 role: "system",
                 content: `
-You are a BTech placement interview coach.
+You are a BTech career interview coach.
 
 Generate 3 technical and 2 HR interview questions.
 Use the job role and skill gaps to personalize

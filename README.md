@@ -1,11 +1,13 @@
-# AI Placement Intelligence Platform
+# Untamed Career
+
+AI-Powered Career & Placement Intelligence Platform
 
 [![Live demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?logo=vercel)](https://ai-placement-intelligence-platform-dusky.vercel.app/)
 [![CI](https://github.com/vivekaashyap/ai-placement-intelligence-platform/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/vivekaashyap/ai-placement-intelligence-platform/actions)
 [![Stack](https://img.shields.io/badge/Stack-MERN-149447)](https://github.com/vivekaashyap/ai-placement-intelligence-platform)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
-A full-stack placement management and interview preparation platform for students and placement teams. It combines campus and off-campus application tracking, eligibility validation, interview round management, placement analytics, and optional AI-assisted career preparation in one responsive workspace.
+A full-stack career and placement management and interview preparation platform for students and placement teams. It combines campus and off-campus application tracking, eligibility validation, interview round management, placement analytics, and optional AI-assisted career preparation in one responsive workspace.
 
 **[Live application](https://ai-placement-intelligence-platform-dusky.vercel.app/)** · **[API health](https://ai-placement-intelligence-platform-dusky.vercel.app/health)** · **[Deployment guide](DEPLOYMENT_PLAN.md)** · **[Source code](https://github.com/vivekaashyap/ai-placement-intelligence-platform)**
 
@@ -37,7 +39,7 @@ Screenshots use demonstration data.
 | Interview coach | Generate role-specific technical and HR questions | — |
 | Answer feedback | Get model-assisted feedback on a practice answer | — |
 | Preparation planner | Generate, save, regenerate, and complete learning tasks | — |
-| Placement analytics | — | Status distribution, selections, company statistics, monthly counts, and round pass rates |
+| Career analytics | — | Status distribution, selections, company statistics, monthly counts, and round pass rates |
 
 The responsive interface supports light and dark themes, role-specific navigation, and loading, empty, and error states. Server-side validation and authorization enforce access even when requests originate outside the UI.
 
@@ -60,7 +62,7 @@ The responsive interface supports light and dark themes, role-specific navigatio
 flowchart LR
     UI["React application"] -->|"Same-origin HTTP requests and cookies"| API["Express REST API"]
     API --> Guard["Authentication and validation"]
-    Guard --> Services["Placement services"]
+    Guard --> Services["Career services"]
     Services --> DB[("MongoDB")]
     Services --> AI["AI provider adapter"]
     AI --> Providers["Groq / Ollama / cloud model"]
@@ -106,7 +108,7 @@ Copy `backend/.env.example` to `backend/.env`. The following is a minimal local 
 ```env
 PORT=5000
 HOST=127.0.0.1
-MONGO_URI=mongodb://127.0.0.1:27017/placement
+MONGO_URI=mongodb://127.0.0.1:27017/untamed_career
 JWT_SECRET=replace_with_a_secure_random_secret
 AI_PROVIDER=disabled
 ```

@@ -2,7 +2,7 @@
 
 This guide covers the live Vercel + MongoDB Atlas deployment, local development, Docker Compose, and optional Render hosting. All instructions assume Node.js 24 and a repository checkout of the `main` branch.
 
-**Production URL:** [Placement Tracker](https://ai-placement-intelligence-platform-dusky.vercel.app/)  
+**Production URL:** [Untamed Career](https://ai-placement-intelligence-platform-dusky.vercel.app/)  
 **Health check:** [GET /health](https://ai-placement-intelligence-platform-dusky.vercel.app/health)
 
 ## 1. Architecture and deployment files

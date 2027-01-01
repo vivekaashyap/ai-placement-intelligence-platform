@@ -2,8 +2,8 @@
 
 This guide covers the live Vercel + MongoDB Atlas deployment, local development, Docker Compose, and optional Render hosting. All instructions assume Node.js 24 and a repository checkout of the `main` branch.
 
-**Production URL:** [Untamed Career](https://ai-placement-intelligence-platform-dusky.vercel.app/)  
-**Health check:** [GET /health](https://ai-placement-intelligence-platform-dusky.vercel.app/health)
+**Production URL:** [Untamed Career](https://untamed-career.vercel.app/)  
+**Health check:** [GET /health](https://untamed-career.vercel.app/health)
 
 ## 1. Architecture and deployment files
 
@@ -45,7 +45,7 @@ The integration suite starts an isolated MongoDB process and stubs model calls. 
 | --- | --- |
 | `MONGO_URI` | Atlas connection string with the intended database name |
 | `JWT_SECRET` | Stable random secret of at least 32 bytes |
-| `APP_ORIGIN` | `https://ai-placement-intelligence-platform-dusky.vercel.app` |
+| `APP_ORIGIN` | `https://untamed-career.vercel.app` |
 | `AI_PROVIDER` | `groq` for hosted AI, or `disabled` for core workflows |
 | `GROQ_API_KEY` | Backend-only private key when Groq is enabled |
 | `GROQ_MODEL` | `openai/gpt-oss-20b` or another supported model |

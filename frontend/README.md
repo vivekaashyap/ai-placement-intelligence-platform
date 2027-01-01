@@ -1,4 +1,4 @@
-# Placement Tracker frontend
+# Untamed Career frontend
 
 Run `npm ci` and `npm run dev` from this directory. Vite serves the UI on port 5173 and proxies same-origin API requests to the backend on port 5000. Set `API_PROXY_TARGET` in `.env.local` to change the development backend. Set `VITE_API_BASE` to change the same-origin API prefix (default `/api`).
 

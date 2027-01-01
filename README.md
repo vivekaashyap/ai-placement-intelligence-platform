@@ -2,14 +2,14 @@
 
 AI-Powered Career & Placement Intelligence Platform
 
-[![Live demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?logo=vercel)](https://ai-placement-intelligence-platform-dusky.vercel.app/)
-[![CI](https://github.com/vivekaashyap/ai-placement-intelligence-platform/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/vivekaashyap/ai-placement-intelligence-platform/actions)
-[![Stack](https://img.shields.io/badge/Stack-MERN-149447)](https://github.com/vivekaashyap/ai-placement-intelligence-platform)
+[![Live demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?logo=vercel)](https://untamed-career.vercel.app/)
+[![CI](https://github.com/vivekaashyap/untamed-career/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/vivekaashyap/untamed-career/actions)
+[![Stack](https://img.shields.io/badge/Stack-MERN-149447)](https://github.com/vivekaashyap/untamed-career)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
 A full-stack career and placement management and interview preparation platform for students and placement teams. It combines campus and off-campus application tracking, eligibility validation, interview round management, placement analytics, and optional AI-assisted career preparation in one responsive workspace.
 
-**[Live application](https://ai-placement-intelligence-platform-dusky.vercel.app/)** · **[API health](https://ai-placement-intelligence-platform-dusky.vercel.app/health)** · **[Deployment guide](DEPLOYMENT_PLAN.md)** · **[Source code](https://github.com/vivekaashyap/ai-placement-intelligence-platform)**
+**[Live application](https://untamed-career.vercel.app/)** · **[API health](https://untamed-career.vercel.app/health)** · **[Deployment guide](DEPLOYMENT_PLAN.md)** · **[Source code](https://github.com/vivekaashyap/untamed-career)**
 
 ## Overview
 
@@ -95,8 +95,8 @@ The backend separates routes, middleware, services and Mongoose models. Eligibil
 ### 1. Clone and install dependencies
 
 ```bash
-git clone https://github.com/vivekaashyap/ai-placement-intelligence-platform.git
-cd ai-placement-intelligence-platform
+git clone https://github.com/vivekaashyap/untamed-career.git
+cd untamed-career
 npm ci --prefix backend
 npm ci --prefix frontend
 ```
@@ -249,7 +249,7 @@ npm run build --prefix frontend
 
 The backend suite uses isolated MongoDB instances and Supertest. Coverage includes student and admin placement workflows, eligibility, application ownership, invalid and missing tokens, unauthorized roles, trusted-origin checks, AI quotas, skill matching, provider fallback, and error handling. Provider calls are mocked where appropriate.
 
-GitHub Actions runs backend tests, frontend lint and production build, Docker Compose configuration validation, and a container build. See [workflow history](https://github.com/vivekaashyap/ai-placement-intelligence-platform/actions).
+GitHub Actions runs backend tests, frontend lint and production build, Docker Compose configuration validation, and a container build. See [workflow history](https://github.com/vivekaashyap/untamed-career/actions).
 
 A first test run may download a MongoDB binary. Set `MONGOMS_SYSTEM_BINARY` to a compatible local executable when needed.
 

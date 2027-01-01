@@ -11,7 +11,7 @@ const app = require("../app");
 const { execFileSync } = require("node:child_process");
 const { resolve } = require("node:path");
 
-test("student and admin placement lifecycle", async (t) => {
+test("student and admin career lifecycle", async (t) => {
     const mongo = await MongoMemoryServer.create({
         binary: { version: process.env.MONGOMS_VERSION || "7.0.24" },
         instance: { launchTimeout: 60000 }
@@ -19,7 +19,7 @@ test("student and admin placement lifecycle", async (t) => {
     t.after(async () => {
         try { await mongoose.disconnect(); } finally { await mongo.stop(); }
     });
-    const uri = mongo.getUri("placement_test");
+    const uri = mongo.getUri("untamed_career_test");
     await mongoose.connect(uri);
     await request(app).get("/health").expect(200, { status: "ready" });
     await Promise.all(Object.values(mongoose.models).map(model => model.init()));
